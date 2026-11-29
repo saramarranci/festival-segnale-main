@@ -1,4 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const URL_EVENTI_CSV =
+    'https://docs.google.com/spreadsheets/d/e/2PACX-1vRFFs7Wr_DX3msBHxwO5Bffon66aiEn8vzAtpLhyKED0uJPPmV8roJ-QPbKFM1rPFhj-KJbFmM5mmyz/pub?gid=1666300241&single=true&output=csv';
+  const URL_SEDI_CSV =
+    'https://docs.google.com/spreadsheets/d/e/2PACX-1vRFFs7Wr_DX3msBHxwO5Bffon66aiEn8vzAtpLhyKED0uJPPmV8roJ-QPbKFM1rPFhj-KJbFmM5mmyz/pub?gid=194087618&single=true&output=csv';
   const statoEl = document.getElementById('stato-programma');
   const grigliaEl = document.getElementById('griglia-eventi');
 
@@ -15,23 +19,36 @@ document.addEventListener('DOMContentLoaded', () => {
     return formattata.charAt(0).toUpperCase() + formattata.slice(1);
   }
 
+  // Scarica e analizza un CSV tramite Papa Parse mantenendo tutti i valori come testo
+  function caricaCSV(url) {
+    return new Promise((resolve, reject) => {
+      Papa.parse(url, {
+        download: true,
+        header: true,
+        skipEmptyLines: true,
+        dynamicTyping: false,
+        complete: (risultato) => {
+          if (risultato.errors && risultato.errors.length > 0 && risultato.data.length === 0) {
+            reject(new Error('Errore nel parsing del file CSV.'));
+            return;
+          }
+          resolve(risultato.data);
+        },
+        error: (errore) => {
+          reject(errore);
+        },
+      });
+    });
+  }
+  
   async function caricaProgramma() {
     statoEl.textContent = 'Caricamento del programma in corso...';
     statoEl.hidden = false;
 
     try {
-      const [rispostaEventi, rispostaSedi] = await Promise.all([
-        fetch('dati/eventi.json'),
-        fetch('dati/sedi.json'),
-      ]);
-
-      if (!rispostaEventi.ok || !rispostaSedi.ok) {
-        throw new Error('Errore nel caricamento dei file JSON.');
-      }
-
       const [eventi, sedi] = await Promise.all([
-        rispostaEventi.json(),
-        rispostaSedi.json(),
+        caricaCSV(URL_EVENTI_CSV),
+        caricaCSV(URL_SEDI_CSV),
       ]);
 
       if (!Array.isArray(eventi) || eventi.length === 0) {
@@ -39,15 +56,20 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      // Mappa delle sedi indicizzata per id per un accesso rapido
-      const mappaSedi = new Map(sedi.map((sede) => [sede.id, sede]));
+      // Mappa delle sedi indicizzata per id (come stringa pulita)
+      const mappaSedi = new Map(
+        sedi
+          .filter((sede) => sede.id)
+          .map((sede) => [String(sede.id).trim(), sede])
+      );
 
       // Nasconde il messaggio di caricamento e svuota la griglia
       statoEl.hidden = true;
       grigliaEl.innerHTML = '';
 
       eventi.forEach((evento) => {
-        const sedeTrovata = mappaSedi.get(evento.sede_id);
+        const sedeId = evento.sede_id ? String(evento.sede_id).trim() : '';
+        const sedeTrovata = mappaSedi.get(sedeId);
         // Se la sede esiste, mostra il nome breve prima del trattino lungo (come nelle card originali)
         const nomeSede = sedeTrovata
           ? sedeTrovata.nome.split(' — ')[0]
