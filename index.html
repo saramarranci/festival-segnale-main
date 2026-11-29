@@ -48,8 +48,26 @@
       </ul>
       <p class="reading-text">Festival, sedi ed eventi sono inventati per questa esercitazione. Non rappresentano un evento reale.</p>
     </section>
+
+    <!-- Sezione Notizie da Torino -->
+    <section class="content-section" aria-labelledby="titolo-notizie">
+      <h2 id="titolo-notizie">Notizie da Torino</h2>
+      <p class="reading-text">Gli ultimi aggiornamenti dalla città e dal Piemonte.</p>
+
+      <div class="weather-box">
+        <p id="stato-notizie" aria-live="polite">Caricamento notizie in corso...</p>
+        <ul id="lista-notizie" class="venues" hidden></ul>
+        <p class="weather-source">
+          Notizie dal feed RSS di <a href="https://www.ansa.it/piemonte/" target="_blank" rel="noopener">ANSA Piemonte</a>. I contenuti appartengono ad ANSA.
+        </p>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer"><div class="container"><p>Segnale · Progetto didattico · Festival immaginario</p></div></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="notizie.js"></script>
 </body>
 </html>
+ 
