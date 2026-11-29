@@ -1,3 +1,5 @@
+I dati relativi a sedi ed eventi sono gestiti tramite un foglio di calcolo pubblicato. L'aggiornamento dei contenuti avviene direttamente sul foglio da parte degli editor, senza la necessità di commit sul repository.
+
 ```mermaid
 erDiagram
     SEDE ||--o{ EVENTO : "ospita"
