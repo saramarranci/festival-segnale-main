@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
   <link href="https://api.fontshare.com/v2/css?f[]=erode@401,600,700&f[]=nunito@400,401,600,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@14.4.0/swiper-bundle.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,57 +30,30 @@
       <p class="lead">Tutte le informazioni per orientarti tra le sedi del festival e vivere al meglio gli appuntamenti.</p>
     </section>
 
-    <!-- Sezione Galleria con Swiper -->
+    <!-- Sezione Galleria con Swiper (popolata da luoghi.js) -->
     <section class="content-section" aria-labelledby="titolo-galleria">
       <h2 id="titolo-galleria">Galleria fotografica delle sedi</h2>
       <p class="reading-text">Scorri le immagini per scoprire i tre spazi che ospitano gli incontri, i laboratori e le mostre di Segnale.</p>
-      
-      <!-- Slider main container -->
-      <div class="swiper info-swiper">
-        <!-- Additional required wrapper -->
-        <div class="swiper-wrapper">
-          <!-- Slides -->
-          <div class="swiper-slide">
-            <img src="assets/luoghi/sede-centrale.jpg" alt="Sede centrale del festival, Corso Duca degli Abruzzi 24" width="1200" height="800">
-            <p class="swiper-caption"><strong>Sede centrale</strong> — Corso Duca degli Abruzzi 24 — Officina Nord nel festival immaginario.</p>
-          </div>
-          <div class="swiper-slide">
-            <img src="assets/luoghi/politecnico-valentino.jpg" alt="Politecnico al Valentino, Viale Mattioli 39" width="1200" height="800">
-            <p class="swiper-caption"><strong>Politecnico al Valentino</strong> — Viale Mattioli 39 — Spazio Forma nel festival immaginario.</p>
-          </div>
-          <div class="swiper-slide">
-            <img src="assets/luoghi/mirafiori.jpg" alt="Sede di Mirafiori, Corso Luigi Settembrini 178" width="1200" height="800">
-            <p class="swiper-caption"><strong>Sede di Mirafiori</strong> — Corso Luigi Settembrini 178 — Cortile Comune nel festival immaginario.</p>
-          </div>
-        </div>
-        <!-- If we need pagination -->
-        <div class="swiper-pagination"></div>
+      <p id="stato-galleria" class="reading-text" aria-live="polite">Caricamento galleria in corso...</p>
 
-        <!-- If we need navigation buttons -->
+      <div id="contenitore-swiper" class="swiper info-swiper" hidden>
+        <div id="galleria-slides" class="swiper-wrapper"></div>
+        <div class="swiper-pagination"></div>
         <div class="swiper-button-prev"></div>
         <div class="swiper-button-next"></div>
       </div>
     </section>
 
-    <!-- Sezione Indirizzi e Mappa -->
+    <!-- Sezione Indirizzi, Schede delle sedi e Mappa Leaflet -->
     <section class="content-section" aria-labelledby="titolo-mappa">
-      <h2 id="titolo-mappa">Indirizzi e mappa</h2>
+      <h2 id="titolo-mappa">Le sedi e gli appuntamenti</h2>
       <p class="reading-text">Le sedi del festival sono facilmente raggiungibili a piedi o con i mezzi pubblici attraverso la rete cittadina di Torino.</p>
-      
-      <!-- Mappa uMap incorporata -->
-      <iframe id="mappa-sedi"
-        title="Mappa delle tre sedi di riferimento per il festival Segnale a Torino"
-        src="https://umap.openstreetmap.fr/it/map/segnale-sedi-del-festival-immaginario_1479665?scaleControl=false&amp;miniMapControl=false&amp;scrollWheelZoom=false&amp;zoomControl=true&amp;editMode=disabled&amp;moreControl=true&amp;searchControl=null&amp;tilelayersControl=null&amp;embedControl=null&amp;datalayersControl=true&amp;onLoadPanel=none&amp;captionBar=false&amp;captionMenus=true#12/45.0465/7.6528"></iframe>
-      
-      <p class="map-fullscreen-link">
-        <a href="https://umap.openstreetmap.fr/it/map/segnale-sedi-del-festival-immaginario_1479665?scaleControl=false&amp;miniMapControl=false&amp;scrollWheelZoom=true&amp;zoomControl=true&amp;editMode=disabled&amp;moreControl=true&amp;searchControl=null&amp;tilelayersControl=null&amp;embedControl=null&amp;datalayersControl=true&amp;onLoadPanel=none&amp;captionBar=false&amp;captionMenus=true#12/45.0465/7.6528" target="_blank" rel="noopener">Visualizza la mappa a schermo intero</a>
-      </p>
 
-      <ul class="venues">
-        <li><strong>Officina Nord (Sede centrale):</strong> Corso Duca degli Abruzzi 24 — Incontri e progetti condivisi.</li>
-        <li><strong>Spazio Forma (Politecnico al Valentino):</strong> Viale Mattioli 39 — Laboratori e sperimentazioni.</li>
-        <li><strong>Cortile Comune (Sede di Mirafiori):</strong> Corso Luigi Settembrini 178 — Mostre e percorsi.</li>
-      </ul>
+      <p id="stato-sedi" class="reading-text" aria-live="polite">Caricamento delle sedi in corso...</p>
+      <div id="griglia-sedi" class="event-grid"></div>
+
+      <!-- Contenitore della mappa generata con Leaflet -->
+      <div id="mappa-sedi"></div>
     </section>
 
     <section class="content-section" aria-labelledby="titolo-meteo">
@@ -101,25 +75,10 @@
 
   <footer class="site-footer"><div class="container"><p>Segnale · Progetto didattico · Festival immaginario</p></div></footer>
 
-  <!-- Swiper JS 14.4.0 -->
   <script src="https://cdn.jsdelivr.net/npm/swiper@14.4.0/swiper-bundle.min.js"></script>
-  <!-- Inizializzazione corretta del carosello Swiper -->
-  <script>
-    const swiper = new Swiper('.info-swiper', {
-      loop: false,
-      autoplay: false,
-      slidesPerView: 1,
-      spaceBetween: 20,
-      navigation: {
-        nextEl: '.swiper-button-next',
-        prevEl: '.swiper-button-prev',
-      },
-      pagination: {
-        el: '.swiper-pagination',
-        clickable: true,
-      },
-    });
-  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="luoghi.js"></script>
   <script src="meteo.js"></script>
 </body>
 </html>
