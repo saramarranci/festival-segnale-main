@@ -1,14 +1,14 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const URL_EVENTI_CSV =
-    'https://docs.google.com/spreadsheets/d/e/2PACX-1vRFFs7Wr_DX3msBHxwO5Bffon66aiEn8vzAtpLhyKED0uJPPmV8roJ-QPbKFM1rPFhj-KJbFmM5mmyz/pub?gid=1666300241&single=true&output=csv';
-  const URL_SEDI_CSV =
-    'https://docs.google.com/spreadsheets/d/e/2PACX-1vRFFs7Wr_DX3msBHxwO5Bffon66aiEn8vzAtpLhyKED0uJPPmV8roJ-QPbKFM1rPFhj-KJbFmM5mmyz/pub?gid=194087618&single=true&output=csv';
+  const SUPABASE_URL = 'https://werrdaxiuxiazrppdqco.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_tJtXII66VddoZ_MY3STDqA_A_EgnRLt';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
   const statoEl = document.getElementById('stato-programma');
   const grigliaEl = document.getElementById('griglia-eventi');
 
   // Converte la data YYYY-MM-DD in "Giorno GG mese" (es. "Venerdì 12 giugno")
   function formattaData(dataISO) {
-    const [anno, mese, giorno] = dataISO.split('-').map(Number);
+    const [anno, mese, giorno] = dataISO.trim().split('-').map(Number);
     const dataObj = new Date(anno, mese - 1, giorno);
     const formattata = new Intl.DateTimeFormat('it-IT', {
       weekday: 'long',
@@ -19,58 +19,37 @@ document.addEventListener('DOMContentLoaded', () => {
     return formattata.charAt(0).toUpperCase() + formattata.slice(1);
   }
 
-  // Scarica e analizza un CSV tramite Papa Parse mantenendo tutti i valori come testo
-  function caricaCSV(url) {
-    return new Promise((resolve, reject) => {
-      Papa.parse(url, {
-        download: true,
-        header: true,
-        skipEmptyLines: true,
-        dynamicTyping: false,
-        complete: (risultato) => {
-          if (risultato.errors && risultato.errors.length > 0 && risultato.data.length === 0) {
-            reject(new Error('Errore nel parsing del file CSV.'));
-            return;
-          }
-          resolve(risultato.data);
-        },
-        error: (errore) => {
-          reject(errore);
-        },
-      });
-    });
-  }
-  
   async function caricaProgramma() {
     statoEl.textContent = 'Caricamento del programma in corso...';
     statoEl.hidden = false;
 
     try {
-      const [eventi, sedi] = await Promise.all([
-        caricaCSV(URL_EVENTI_CSV),
-        caricaCSV(URL_SEDI_CSV),
+      const [rispostaEventi, rispostaSedi] = await Promise.all([
+        db.from('eventi').select('*').order('id', { ascending: true }),
+        db.from('sedi').select('*').order('id', { ascending: true }),
       ]);
+
+      if (rispostaEventi.error) throw rispostaEventi.error;
+      if (rispostaSedi.error) throw rispostaSedi.error;
+
+      const eventi = rispostaEventi.data;
+      const sedi = rispostaSedi.data;
 
       if (!Array.isArray(eventi) || eventi.length === 0) {
         statoEl.textContent = 'Nessun evento in programma al momento.';
         return;
       }
 
-      // Mappa delle sedi indicizzata per id (come stringa pulita)
-      const mappaSedi = new Map(
-        sedi
-          .filter((sede) => sede.id)
-          .map((sede) => [String(sede.id).trim(), sede])
-      );
+      // Mappa delle sedi indicizzata per id numerico
+      const mappaSedi = new Map(sedi.map((sede) => [sede.id, sede]));
 
       // Nasconde il messaggio di caricamento e svuota la griglia
       statoEl.hidden = true;
       grigliaEl.innerHTML = '';
 
       eventi.forEach((evento) => {
-        const sedeId = evento.sede_id ? String(evento.sede_id).trim() : '';
-        const sedeTrovata = mappaSedi.get(sedeId);
-        // Se la sede esiste, mostra il nome breve prima del trattino lungo (come nelle card originali)
+        const sedeTrovata = mappaSedi.get(evento.sede_id);
+        // Se la sede esiste, mostra il nome breve prima del trattino lungo
         const nomeSede = sedeTrovata
           ? sedeTrovata.nome.split(' — ')[0]
           : 'Sede da definire';
@@ -108,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
         grigliaEl.appendChild(articolo);
       });
     } catch (errore) {
-      console.error(errore);
+      console.error('Errore Supabase:', errore);
       statoEl.textContent = 'Impossibile caricare il programma. Riprova più tardi.';
       statoEl.hidden = false;
     }
